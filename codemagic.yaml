@@ -1,0 +1,16 @@
+workflows:
+  fakeos:
+    name: Build FakeOS dylib
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    scripts:
+      - name: Compile
+        script: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -arch arm64 -dynamiclib -fobjc-arc \
+            -isysroot "$SDK" -miphoneos-version-min=14.0 \
+            -framework Foundation -framework UIKit \
+            -install_name @rpath/FakeOS.dylib \
+            FakeOS.m -o FakeOS.dylib
+    artifacts:
+      - FakeOS.dylib
