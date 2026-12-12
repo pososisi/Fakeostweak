@@ -2,15 +2,31 @@ workflows:
   fakeos:
     name: Build FakeOS dylib
     instance_type: mac_mini_m2
-    max_build_duration: 10
+    max_build_duration: 15
     scripts:
       - name: Compile
         script: |
+          set -e
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun --sdk iphoneos clang -arch arm64 -dynamiclib -fobjc-arc \
             -isysroot "$SDK" -miphoneos-version-min=14.0 \
             -framework Foundation -framework UIKit \
             -install_name @rpath/FakeOS.dylib \
             FakeOS.m -o FakeOS.dylib
+      - name: Sign (best effort)
+        script: |
+          set -e
+          if command -v ldid >/dev/null 2>&1 || brew install ldid >/dev/null 2>&1; then
+            ldid -S FakeOS.dylib
+            echo "signed with ldid"
+          else
+            codesign --force --sign - FakeOS.dylib
+            echo "ad-hoc signed"
+          fi
+      - name: Package
+        script: |
+          set -e
+          zip -q -j FakeOS.dylib.zip FakeOS.dylib
     artifacts:
+      - FakeOS.dylib.zip
       - FakeOS.dylib
